@@ -38,6 +38,7 @@ def _never_matching_body() -> dict[str, Any]:
 async def compile_rule(
     text: str,
     cache: RuleCache | None = None,
+    verify_with_llm: bool = False,
 ) -> dict[str, Any] | None:
     """Compile a single rule text into {when, then, stop}, or None if uncompilable."""
     active_cache = cache if cache is not None else _DEFAULT_CACHE
@@ -46,6 +47,10 @@ async def compile_rule(
         return copy.deepcopy(cached)
 
     det = parse_rule(text)
+    if det is not None and not verify_with_llm:
+        active_cache.set(text, det)
+        return copy.deepcopy(det)
+
     llm = await llm_compile(text)
 
     chosen: dict[str, Any] | None = None

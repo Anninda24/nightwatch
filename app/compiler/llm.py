@@ -175,7 +175,12 @@ async def _call_provider(
                     text_out = data["choices"][0]["message"]["content"]
                 return _extract_json(text_out)
             except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
-                logger.warning("LLM call error (attempt %d): %s", attempt + 1, exc)
+                logger.warning(
+                    "LLM call error (attempt %d): %s: %s",
+                    attempt + 1,
+                    type(exc).__name__,
+                    exc,
+                )
                 if attempt == 0:
                     continue
                 return None

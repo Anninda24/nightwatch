@@ -446,7 +446,7 @@ def test_compile_rule_with_mocked_llm_agreement_disagreement_and_fallback():
         patch("app.compiler.llm_compile", new=AsyncMock(return_value=det_ast)),
         patch("app.compiler.llm_verify", new=AsyncMock()) as mock_verify,
     ):
-        res = asyncio.run(compile_rule(text, cache=RuleCache()))
+        res = asyncio.run(compile_rule(text, cache=RuleCache(), verify_with_llm=True))
         assert res == det_ast
         mock_verify.assert_not_called()
 
@@ -460,13 +460,13 @@ def test_compile_rule_with_mocked_llm_agreement_disagreement_and_fallback():
         patch("app.compiler.llm_compile", new=AsyncMock(return_value=alt_ast)),
         patch("app.compiler.llm_verify", new=AsyncMock(return_value=alt_ast)) as mock_verify,
     ):
-        res = asyncio.run(compile_rule(text, cache=RuleCache()))
+        res = asyncio.run(compile_rule(text, cache=RuleCache(), verify_with_llm=True))
         assert res == alt_ast
         mock_verify.assert_called_once()
 
     # 3. LLM timeout / error (returns None) -> falls back to det_ast
     with patch("app.compiler.llm_compile", new=AsyncMock(return_value=None)):
-        res = asyncio.run(compile_rule(text, cache=RuleCache()))
+        res = asyncio.run(compile_rule(text, cache=RuleCache(), verify_with_llm=True))
         assert res == det_ast
 
     # 4. Deterministic None + LLM valid (e.g. unknown.* concept) -> accepts LLM
