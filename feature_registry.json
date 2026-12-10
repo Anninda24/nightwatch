@@ -1,0 +1,725 @@
+{
+ "_comment": "Generated from the Night Watch Rule Language keyword table (section 2). Paths in key/field/filter.field are event paths WITHOUT the 'event.' prefix. window_min null = no window. 'empty' = value when nothing counts (null = missing). Missing key on the current event => feature is missing (null).",
+ "features": [
+  {
+   "name": "f.bills_20m",
+   "kind": "count",
+   "types": [
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 20,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.card_30m",
+   "kind": "count",
+   "types": [
+    "CARD_TXN"
+   ],
+   "key": "card_id",
+   "window_min": 30,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.card_cnt_5m",
+   "kind": "count",
+   "types": [
+    "CARD_TXN"
+   ],
+   "key": "card_id",
+   "window_min": 5,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.card_count_10m",
+   "kind": "count",
+   "types": [
+    "CARD_TXN"
+   ],
+   "key": "card_id",
+   "window_min": 10,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.card_txn_15m",
+   "kind": "count",
+   "types": [
+    "CARD_TXN"
+   ],
+   "key": "card_id",
+   "window_min": 15,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.cash_count_60m",
+   "kind": "count",
+   "types": [
+    "MFS_CASHOUT"
+   ],
+   "key": "customer.id",
+   "window_min": 60,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.cashouts_10m",
+   "kind": "count",
+   "types": [
+    "MFS_CASHOUT"
+   ],
+   "key": "account_id",
+   "window_min": 10,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.dev_big_60m",
+   "kind": "count",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT"
+   ],
+   "key": "device_id",
+   "window_min": 60,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "amount",
+    "op": "gte",
+    "value": 10000
+   },
+   "empty": 0
+  },
+  {
+   "name": "f.dev_fail_30m",
+   "kind": "count",
+   "types": [
+    "LOGIN"
+   ],
+   "key": "device_id",
+   "window_min": 30,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "success",
+    "op": "eq",
+    "value": false
+   },
+   "empty": 0
+  },
+  {
+   "name": "f.failed_25m",
+   "kind": "count",
+   "types": [
+    "LOGIN"
+   ],
+   "key": "customer.id",
+   "window_min": 25,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "success",
+    "op": "eq",
+    "value": false
+   },
+   "empty": 0
+  },
+  {
+   "name": "f.failed_logins_20m",
+   "kind": "count",
+   "types": [
+    "LOGIN"
+   ],
+   "key": "customer.id",
+   "window_min": 20,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "success",
+    "op": "eq",
+    "value": false
+   },
+   "empty": 0
+  },
+  {
+   "name": "f.failed_logins_30m",
+   "kind": "count",
+   "types": [
+    "LOGIN"
+   ],
+   "key": "customer.id",
+   "window_min": 30,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "success",
+    "op": "eq",
+    "value": false
+   },
+   "empty": 0
+  },
+  {
+   "name": "f.failed_logins_45m",
+   "kind": "count",
+   "types": [
+    "LOGIN"
+   ],
+   "key": "customer.id",
+   "window_min": 45,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "success",
+    "op": "eq",
+    "value": false
+   },
+   "empty": 0
+  },
+  {
+   "name": "f.failed_logins_60m",
+   "kind": "count",
+   "types": [
+    "LOGIN"
+   ],
+   "key": "customer.id",
+   "window_min": 60,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "success",
+    "op": "eq",
+    "value": false
+   },
+   "empty": 0
+  },
+  {
+   "name": "f.out_cnt_60m",
+   "kind": "count",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 60,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_count_10m",
+   "kind": "count",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 10,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_count_15m",
+   "kind": "count",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 15,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_count_20m",
+   "kind": "count",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 20,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_count_25m",
+   "kind": "count",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 25,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_count_30m",
+   "kind": "count",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 30,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.small_card_10m",
+   "kind": "count",
+   "types": [
+    "CARD_TXN"
+   ],
+   "key": "card_id",
+   "window_min": 10,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "amount",
+    "op": "lte",
+    "value": 100
+   },
+   "empty": 0
+  },
+  {
+   "name": "f.agents_90m",
+   "kind": "distinct",
+   "types": [
+    "MFS_CASHOUT"
+   ],
+   "key": "account_id",
+   "window_min": 90,
+   "include_current": true,
+   "field": "agent_id",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.cp_senders_30m",
+   "kind": "distinct",
+   "types": [
+    "TRANSFER"
+   ],
+   "key": "counterparty.account_id",
+   "window_min": 30,
+   "include_current": true,
+   "field": "account_id",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.dev_people_60m",
+   "kind": "distinct",
+   "types": [
+    "LOGIN",
+    "TRANSFER"
+   ],
+   "key": "device_id",
+   "window_min": 60,
+   "include_current": false,
+   "field": "customer.id",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.devices_60m",
+   "kind": "distinct",
+   "types": [
+    "LOGIN"
+   ],
+   "key": "customer.id",
+   "window_min": 60,
+   "include_current": false,
+   "field": "device_id",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.payers_60m",
+   "kind": "distinct",
+   "types": [
+    "TRANSFER"
+   ],
+   "key": "counterparty.account_id",
+   "window_min": 60,
+   "include_current": false,
+   "field": "account_id",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.senders_15m",
+   "kind": "distinct",
+   "types": [
+    "TRANSFER"
+   ],
+   "key": "counterparty.account_id",
+   "window_min": 15,
+   "include_current": true,
+   "field": "account_id",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.senders_to_cp_60m",
+   "kind": "distinct",
+   "types": [
+    "TRANSFER"
+   ],
+   "key": "counterparty.account_id",
+   "window_min": 60,
+   "include_current": true,
+   "field": "account_id",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.card_max_120m",
+   "kind": "max",
+   "types": [
+    "CARD_TXN"
+   ],
+   "key": "card_id",
+   "window_min": 120,
+   "include_current": true,
+   "field": "amount",
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.card_max_30m",
+   "kind": "max",
+   "types": [
+    "CARD_TXN"
+   ],
+   "key": "card_id",
+   "window_min": 30,
+   "include_current": false,
+   "field": "amount",
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.cash_max_45m",
+   "kind": "max",
+   "types": [
+    "MFS_CASHOUT"
+   ],
+   "key": "account_id",
+   "window_min": 45,
+   "include_current": false,
+   "field": "amount",
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.tr_max_60m",
+   "kind": "max",
+   "types": [
+    "TRANSFER"
+   ],
+   "key": "account_id",
+   "window_min": 60,
+   "include_current": false,
+   "field": "amount",
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.cust_amt_60m",
+   "kind": "sum",
+   "types": [
+    "TRANSFER",
+    "LOGIN"
+   ],
+   "key": "customer.id",
+   "window_min": 60,
+   "include_current": false,
+   "field": "amount",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_new_sum_90m",
+   "kind": "sum",
+   "types": [
+    "TRANSFER"
+   ],
+   "key": "account_id",
+   "window_min": 90,
+   "include_current": false,
+   "field": "amount",
+   "filter": {
+    "field": "counterparty.first_seen",
+    "op": "is_missing"
+   },
+   "empty": 0
+  },
+  {
+   "name": "f.out_sum_30m_inc",
+   "kind": "sum",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 30,
+   "include_current": true,
+   "field": "amount",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_sum_15m",
+   "kind": "sum",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 15,
+   "include_current": false,
+   "field": "amount",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_sum_30m",
+   "kind": "sum",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 30,
+   "include_current": false,
+   "field": "amount",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_sum_60m",
+   "kind": "sum",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 60,
+   "include_current": false,
+   "field": "amount",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.out_sum_90m",
+   "kind": "sum",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": 90,
+   "include_current": false,
+   "field": "amount",
+   "filter": null,
+   "empty": 0
+  },
+  {
+   "name": "f.last_memo",
+   "kind": "last_value",
+   "types": [
+    "TRANSFER"
+   ],
+   "key": "account_id",
+   "window_min": null,
+   "include_current": false,
+   "field": "memo",
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.last_out_memo",
+   "kind": "last_value",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT"
+   ],
+   "key": "account_id",
+   "window_min": null,
+   "include_current": false,
+   "field": "memo",
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.last_reset_method",
+   "kind": "last_value",
+   "types": [
+    "PASSWORD_RESET"
+   ],
+   "key": "customer.id",
+   "window_min": null,
+   "include_current": false,
+   "field": "method",
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.new_device",
+   "kind": "last_value",
+   "types": [
+    "DEVICE_CHANGE"
+   ],
+   "key": "customer.id",
+   "window_min": null,
+   "include_current": false,
+   "field": "new_device_id",
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.mins_since_device_change",
+   "kind": "mins_since",
+   "types": [
+    "DEVICE_CHANGE"
+   ],
+   "key": "customer.id",
+   "window_min": null,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.mins_since_fail",
+   "kind": "mins_since",
+   "types": [
+    "LOGIN"
+   ],
+   "key": "customer.id",
+   "window_min": null,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "success",
+    "op": "eq",
+    "value": false
+   },
+   "empty": null
+  },
+  {
+   "name": "f.mins_since_login",
+   "kind": "mins_since",
+   "types": [
+    "LOGIN"
+   ],
+   "key": "customer.id",
+   "window_min": null,
+   "include_current": false,
+   "field": null,
+   "filter": {
+    "field": "success",
+    "op": "eq",
+    "value": true
+   },
+   "empty": null
+  },
+  {
+   "name": "f.mins_since_out",
+   "kind": "mins_since",
+   "types": [
+    "TRANSFER",
+    "MFS_CASHOUT",
+    "CARD_TXN",
+    "BILL_PAY"
+   ],
+   "key": "account_id",
+   "window_min": null,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.mins_since_reset",
+   "kind": "mins_since",
+   "types": [
+    "PASSWORD_RESET"
+   ],
+   "key": "customer.id",
+   "window_min": null,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": null
+  },
+  {
+   "name": "f.mins_since_sim_swap",
+   "kind": "mins_since",
+   "types": [
+    "SIM_SWAP"
+   ],
+   "key": "customer.id",
+   "window_min": null,
+   "include_current": false,
+   "field": null,
+   "filter": null,
+   "empty": null
+  }
+ ]
+}
