@@ -68,6 +68,7 @@ class Session:
     processed: dict[int, StoredResult] = field(default_factory=dict)
     given_up: set[int] = field(default_factory=set)
     history: list[dict[str, Any]] = field(default_factory=list)
+    events_by_seq: dict[int, dict[str, Any]] = field(default_factory=dict)
     config: dict[str, Any] = field(default_factory=dict)
     account_ids: set[str] = field(default_factory=set)
     ledger: dict[str, int] = field(default_factory=dict)
@@ -202,6 +203,7 @@ class SessionManager:
                 status=status,
                 body=body,
             )
+            session.events_by_seq[seq] = pending.event
             session.history.append(pending.event)
             session.next_seq += 1
             if not pending.future.done():
