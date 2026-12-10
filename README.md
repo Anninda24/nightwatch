@@ -32,4 +32,4 @@ Always run with `--workers 1` so per-session in-memory state stays in a single p
 
 ## AI Tools Used
 - **Development assistant:** Antigravity with **Gemini 4 Hydrogen (Medium)** for architecture planning, implementation, and test generation.
-- **Runtime rule-compiler fallback (optional):** Provider-agnostic REST client (`app/compiler/llm.py`) supporting `gemini`, `anthropic`, and `openai` via `LLM_PROVIDER` / `LLM_API_KEY` / `LLM_MODEL` (degrades gracefully to deterministic parser when `LLM_API_KEY` is unset).
+- **Runtime rule-compiler fallback (optional):** Provider-agnostic REST client (`app/compiler/llm.py`) supporting `gemini`, `anthropic`, and `openai` via `LLM_PROVIDER` / `LLM_API_KEY` / `LLM_MODEL` (default `gemini-3.5-flash-lite`; degrades gracefully to deterministic parser when `LLM_API_KEY` is unset).

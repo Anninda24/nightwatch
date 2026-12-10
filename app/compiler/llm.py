@@ -81,7 +81,7 @@ def _get_config() -> tuple[str, str, str]:
     model = os.environ.get("LLM_MODEL", "").strip()
     if not model:
         if provider == "gemini":
-            model = "gemini-2.5-flash"
+            model = "gemini-3.5-flash-lite"
         elif provider == "anthropic":
             model = "claude-3-5-haiku-latest"
         else:
