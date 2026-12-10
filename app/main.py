@@ -26,7 +26,7 @@ async def _http_exc_handler(request: Request, exc: StarletteHTTPException) -> JS
     return JSONResponse(status_code=exc.status_code, content={"error": str(exc.detail)})
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 async def health() -> JSONResponse:
     return JSONResponse(status_code=200, content={"status": "ok"})
 
