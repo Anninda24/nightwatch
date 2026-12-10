@@ -479,3 +479,36 @@ def test_compile_rule_with_mocked_llm_agreement_disagreement_and_fallback():
     with patch("app.compiler.llm_compile", new=AsyncMock(return_value=unknown_ast)):
         res = asyncio.run(compile_rule(unknown_text, cache=RuleCache()))
         assert res == unknown_ast
+
+
+def test_llm_backoff_and_key_rotation(monkeypatch):
+    import json as _json
+    import httpx
+    from app.compiler.llm import llm_compile
+
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("LLM_API_KEY", "key-1")
+    monkeypatch.setenv("LLM_API_KEY_2", "key-2")
+    monkeypatch.setenv("LLM_MODEL", "gemini-3.5-flash-lite")
+
+    used_keys: list[str] = []
+    valid_rule = {
+        "when": {"fact": "event.amount", "op": "gt", "value": 500},
+        "then": {"decision": "HOLD", "reason": "MULE_ACTIVITY"},
+        "stop": False,
+    }
+
+    async def fake_post(self, url, **kwargs):
+        key = url.split("key=")[-1]
+        used_keys.append(key)
+        if len(used_keys) == 1:
+            return httpx.Response(429, text="rate limited")
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": _json.dumps(valid_rule)}]}}]},
+        )
+
+    with patch.object(httpx.AsyncClient, "post", new=fake_post):
+        res = asyncio.run(llm_compile("If amount > 500 hold as mule activity."))
+        assert res == valid_rule
+        assert used_keys == ["key-1", "key-2"]

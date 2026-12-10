@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
+import random
 from typing import Any
 
 import httpx
@@ -75,9 +77,16 @@ SYSTEM_PROMPT = (
 )
 
 
-def _get_config() -> tuple[str, str, str]:
+def _get_config() -> tuple[str, list[str], str]:
     provider = os.environ.get("LLM_PROVIDER", "gemini").strip().lower()
-    api_key = os.environ.get("LLM_API_KEY", "").strip()
+    raw_keys: list[str] = []
+    for env_name in ("LLM_API_KEY", "LLM_API_KEY_2", "LLM_API_KEYS"):
+        val = os.environ.get(env_name, "").strip()
+        if val:
+            for part in val.split(","):
+                k = part.strip()
+                if k and k not in raw_keys:
+                    raw_keys.append(k)
     model = os.environ.get("LLM_MODEL", "").strip()
     if not model:
         if provider == "gemini":
@@ -86,7 +95,7 @@ def _get_config() -> tuple[str, str, str]:
             model = "claude-3-5-haiku-latest"
         else:
             model = "gpt-4o-mini"
-    return provider, api_key, model
+    return provider, raw_keys, model
 
 
 def _extract_json(raw_text: str) -> dict[str, Any] | None:
@@ -106,10 +115,14 @@ def _extract_json(raw_text: str) -> dict[str, Any] | None:
 
 
 async def _call_provider(
-    provider: str, api_key: str, model: str, user_prompt: str
+    provider: str, api_keys: list[str], model: str, user_prompt: str
 ) -> dict[str, Any] | None:
+    if not api_keys:
+        return None
+    max_attempts = 3
     async with httpx.AsyncClient(trust_env=False, timeout=_HARD_TIMEOUT_SEC) as client:
-        for attempt in range(2):
+        for attempt in range(max_attempts):
+            api_key = api_keys[attempt % len(api_keys)]
             try:
                 if provider == "gemini":
                     url = (
@@ -160,7 +173,10 @@ async def _call_provider(
                     logger.warning("Unknown LLM_PROVIDER: %s", provider)
                     return None
 
-                if resp.status_code in (429, 500, 502, 503, 504) and attempt == 0:
+                if resp.status_code in (429, 500, 502, 503, 504) and attempt < max_attempts - 1:
+                    delay = (0.25 * (2 ** attempt)) + random.uniform(0.0, 0.15)
+                    logger.warning("LLM HTTP %s (attempt %d), retrying in %.2fs", resp.status_code, attempt + 1, delay)
+                    await asyncio.sleep(delay)
                     continue
                 if resp.status_code != 200:
                     logger.warning("LLM HTTP %s: %s", resp.status_code, resp.text[:200])
@@ -181,7 +197,9 @@ async def _call_provider(
                     type(exc).__name__,
                     exc,
                 )
-                if attempt == 0:
+                if attempt < max_attempts - 1:
+                    delay = (0.25 * (2 ** attempt)) + random.uniform(0.0, 0.15)
+                    await asyncio.sleep(delay)
                     continue
                 return None
     return None
@@ -189,11 +207,11 @@ async def _call_provider(
 
 async def llm_compile(text: str) -> dict[str, Any] | None:
     """Compile a rule text using the configured LLM. Returns None if no key or invalid."""
-    provider, api_key, model = _get_config()
-    if not api_key:
+    provider, api_keys, model = _get_config()
+    if not api_keys:
         return None
     user_prompt = f"Compile this rule into JSON:\n{text}"
-    res = await _call_provider(provider, api_key, model, user_prompt)
+    res = await _call_provider(provider, api_keys, model, user_prompt)
     if res is not None and validate_compiled_rule(res):
         return res
     return None
@@ -203,8 +221,8 @@ async def llm_verify(
     text: str, cand_a: dict[str, Any], cand_b: dict[str, Any]
 ) -> dict[str, Any] | None:
     """Ask the LLM to verify between two candidate compilations or return a corrected rule."""
-    provider, api_key, model = _get_config()
-    if not api_key:
+    provider, api_keys, model = _get_config()
+    if not api_keys:
         return None
     user_prompt = (
         f"Rule text:\n{text}\n\n"
@@ -212,7 +230,7 @@ async def llm_verify(
         f"Candidate B:\n{json.dumps(cand_b, ensure_ascii=False)}\n\n"
         "Choose the candidate that matches the rule text exactly, or return a corrected JSON rule."
     )
-    res = await _call_provider(provider, api_key, model, user_prompt)
+    res = await _call_provider(provider, api_keys, model, user_prompt)
     if res is not None and validate_compiled_rule(res):
         return res
     return None

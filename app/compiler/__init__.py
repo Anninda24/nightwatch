@@ -14,7 +14,7 @@ from app.compiler.parser import parse_rule
 logger = logging.getLogger(__name__)
 
 _DEFAULT_CACHE = RuleCache()
-_MAX_CONCURRENCY = 8
+_MAX_CONCURRENCY = 20
 _RULESET_DEADLINE_SEC = 5.0
 
 
