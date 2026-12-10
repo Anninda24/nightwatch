@@ -7,11 +7,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.compiler import compile_ruleset
+from app.engine import make_processor
 from app.session import SessionManager
 from app.validate import ValidationError, parse_and_validate
 
 app = FastAPI(title="Night Watch", docs_url=None, redoc_url=None, openapi_url=None)
-session_manager = SessionManager()
+session_manager = SessionManager(processor=make_processor(compile_ruleset))
 
 
 @app.exception_handler(RequestValidationError)
