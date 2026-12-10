@@ -97,6 +97,7 @@ async def compile_ruleset(
         tasks[task] = idx
 
     results: dict[int, dict[str, Any] | None] = {}
+    pending_map: dict[int, asyncio.Task[tuple[int, dict[str, Any] | None]]] = {}
     if tasks:
         done, pending = await asyncio.wait(tasks.keys(), timeout=_RULESET_DEADLINE_SEC)
         for t in done:
@@ -110,12 +111,12 @@ async def compile_ruleset(
 
         for t in pending:
             idx = tasks[t]
-            t.cancel()
-            logger.warning(
-                "Rule compilation timed out for %s; falling back to deterministic parser",
+            pending_map[idx] = t
+            logger.info(
+                "Rule %s still compiling at %.1fs ACK deadline; continuing in background",
                 raw_rules[idx].get("id"),
+                _RULESET_DEADLINE_SEC,
             )
-            results[idx] = parse_rule(raw_rules[idx]["text"])
 
     compiled_rules: list[dict[str, Any]] = []
     for idx, rule in enumerate(raw_rules):
@@ -125,6 +126,19 @@ async def compile_ruleset(
                 "priority": rule["priority"],
                 "enabled": False,
                 "text": rule.get("text", ""),
+            })
+            continue
+
+        if idx in pending_map:
+            placeholder = parse_rule(rule["text"]) or _never_matching_body()
+            compiled_rules.append({
+                "id": rule["id"],
+                "priority": rule["priority"],
+                "enabled": True,
+                "when": placeholder["when"],
+                "then": placeholder["then"],
+                "stop": placeholder["stop"],
+                "_text": rule["text"],
             })
             continue
 
@@ -146,4 +160,38 @@ async def compile_ruleset(
         "version": ruleset_dict["version"],
         "default": copy.deepcopy(ruleset_dict["default"]),
         "rules": compiled_rules,
+        "_pending": pending_map,
     }
+
+
+async def ensure_ruleset_ready(compiled: dict[str, Any], timeout: float = 6.0) -> None:
+    """Await any pending background rule compilations before evaluating step 4."""
+    pending_map: dict[int, asyncio.Task[tuple[int, dict[str, Any] | None]]] | None = compiled.get("_pending")
+    if not pending_map:
+        return
+
+    await asyncio.wait(pending_map.values(), timeout=timeout)
+    rules = compiled["rules"]
+    for idx, task in list(pending_map.items()):
+        entry = rules[idx]
+        text = entry.pop("_text", "")
+        body: dict[str, Any] | None = None
+        if task.done() and not task.cancelled():
+            try:
+                _, body = task.result()
+            except Exception as exc:  # pragma: no cover - defensive
+                logger.warning("Background rule compile error for %s: %s", entry.get("id"), exc)
+        else:
+            task.cancel()
+            logger.warning("Background rule compile timed out for %s; falling back", entry.get("id"))
+
+        if body is None and text:
+            body = parse_rule(text)
+        if body is None:
+            body = _never_matching_body()
+
+        entry["when"] = body["when"]
+        entry["then"] = body["then"]
+        entry["stop"] = body["stop"]
+
+    pending_map.clear()

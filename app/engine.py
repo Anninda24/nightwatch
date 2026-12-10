@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Awaitable, Callable
 
+from app.compiler import ensure_ruleset_ready
 from app.facts import MONEY_OUT_TYPES, compute_facts_for_ruleset, get_event_ts_epoch
 from app.rules import evaluate_ruleset
 from app.session import ACK_BODY, OpenHold, Session
@@ -100,8 +101,9 @@ def make_processor(compile_ruleset_fn: RulesetCompiler = _identity_ruleset_compi
                     "explanation": f"DECLINE {etype}: insufficient funds on {acc}.",
                 }
 
-            # Step 4: Rule engine
+            # Step 4: Rule engine (await any background rule compilations first)
             ruleset = session.ruleset or {"default": {"decision": "APPROVE", "reason": "NONE"}, "rules": []}
+            await ensure_ruleset_ready(ruleset)
             facts = compute_facts_for_ruleset(ruleset, event, session)
             decision, reason_codes, matched_rules, should_freeze = evaluate_ruleset(ruleset, event, facts)
 

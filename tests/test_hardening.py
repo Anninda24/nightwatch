@@ -304,3 +304,45 @@ def test_hostile_bodies_never_422_and_never_crash():
             assert r4.status_code == 200 and r4.json()["decision"] == "ACK"
 
     asyncio.run(run())
+
+
+def test_edge_background_compile_awaited_at_step_4():
+    async def run():
+        async def slow_valid_llm(text: str):
+            await asyncio.sleep(0.25)
+            return {
+                "when": {"fact": "event.amount", "op": "gte", "value": 500},
+                "then": {"decision": "HOLD", "reason": "MULE_ACTIVITY"},
+                "stop": False,
+            }
+
+        transport = httpx.ASGITransport(app=app)
+        with (
+            patch("app.compiler._RULESET_DEADLINE_SEC", 0.05),
+            patch("app.compiler.llm_compile", side_effect=slow_valid_llm),
+        ):
+            async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+                t0 = time.perf_counter()
+                r1 = await client.post(
+                    "/decide",
+                    json=_start(
+                        "H-BG-AWAIT",
+                        rules={
+                            "version": "BG-1",
+                            "default": {"decision": "APPROVE", "reason": "NONE"},
+                            "rules": [{"id": "R-BG", "priority": 10, "enabled": True, "text": "Unmatched phrasing taking 250ms."}],
+                        },
+                    ),
+                )
+                ack_dt = time.perf_counter() - t0
+                assert r1.status_code == 200 and r1.json()["decision"] == "ACK"
+                assert ack_dt < 0.2  # ACK returned at ~0.05s without waiting 0.25s
+
+                # Step 4 awaits the background compile instead of dropping R-BG!
+                r2 = await client.post("/decide", json=_transfer("H-BG-AWAIT", 2, amount=1000))
+                b2 = r2.json()
+                assert b2["decision"] == "HOLD"
+                assert b2["matched_rules"] == ["R-BG"]
+                assert b2["reason_codes"] == ["MULE_ACTIVITY"]
+
+    asyncio.run(run())
