@@ -392,7 +392,7 @@ def _build_fact_lexicon() -> None:
         "txn.geo_is_home",
     )
     _add_fact(
-        r"(?:the\s+)?amount\s+as\s+a\s+percentage\s+of\s+(?:the\s+)?(?:customer(?:'s)?\s+)?(?:average|avg)\s+monthly\s+(?:outgoing|out)|"
+        r"(?:the\s+)?amount\s+as\s+a\s+percentage\s+of\s+(?:the\s+)?(?:customer(?:'s)?\s+)?(?:average|avg)\s+monthly\s+(?:outgoing|out)(?:\s+amount)?|"
         r"(?:the\s+)?(?:transaction\s+)?amount\s+pct\s+of\s+monthly\s+avg",
         "txn.amount_pct_of_monthly_avg",
     )
@@ -550,7 +550,7 @@ def _build_fact_lexicon() -> None:
 
     # Distinct features
     _add_fact(
-        r"(?:the\s+)?number\s+of\s+(?:different|distinct)\s+(?:mfs\s+)?agents\s+(?:used\s+by|among\s+(?:the\s+)?(?:earlier\s+)?mfs\s+cash-outs\s+of)\s+the\s+same\s+account\s+in\s+the\s+90\s+minutes\s+before\s+this\s+(?:one|event)(?:\s*,?\s*including\s+(?:the\s+)?current\s+(?:one|event))?",
+        r"(?:the\s+)?number\s+of\s+(?:different|distinct)\s+(?:mfs\s+)?agents\s+(?:used\s+by|among\s+(?:the\s+)?(?:earlier\s+)?mfs\s+cash-outs\s+of)\s+(?:the\s+same|this)\s+account\s+in\s+the\s+90\s+minutes\s+before\s+this\s+(?:one|event)(?:\s*,?\s*including\s+(?:this|the\s+current)\s+(?:one|event)|\s*\(\s*including\s+(?:this|the\s+current)\s+(?:one|event)\s*\))?",
         "f.agents_90m",
     )
     _add_fact(
@@ -703,12 +703,37 @@ _IDIOM_RAIL_RE = re.compile(
 )
 
 _IDIOM_CONFIRMED_FRAUD_RE = re.compile(
-    r"^(?:the\s+)?(?:payee|counterparty)\s+is\s+(?:a\s+)?confirmed\s+fraud(?:ster)?$",
+    r"^(?:the\s+)?(?:payee|counterparty)\s+(?:is\s+(?:a\s+)?confirmed\s+fraud(?:ster)?|has\s+been\s+confirmed\s+as\s+a\s+fraudster(?:\s+by\s+the\s+bank(?:'s)?\s+analysts)?)$",
     re.IGNORECASE,
 )
 
 _IDIOM_GEO_HOME_RE = re.compile(
-    r"^(?:the\s+)?(?:transaction|event)\s+is\s+(?:at|from)\s+(?:the\s+)?customer(?:'s)?\s+home\s+(?:geo|city|district|location)$",
+    r"^(?:the\s+)?(?:transaction|event)\s+(?:is|was)\s+(?:made\s+)?(?:at|from|in)\s+(?:the\s+)?customer(?:'s)?\s+home\s+(?:city\s+or\s+district|geo|city|district|location)$",
+    re.IGNORECASE,
+)
+
+_IDIOM_GEO_NOT_HOME_RE = re.compile(
+    r"^(?:the\s+)?(?:transaction|event)\s+(?:is|was)\s+not\s+(?:made\s+)?(?:at|from|in)\s+(?:the\s+)?customer(?:'s)?\s+home\s+(?:city\s+or\s+district|geo|city|district|location)$",
+    re.IGNORECASE,
+)
+
+_IDIOM_SMALL_CARD_RE = re.compile(
+    r"^(?:the|this)\s+card\s+(?:has\s+)?(?:already\s+)?made\s+(?P<cmp>.+?)\s+small\s+card\s+payments?\s+(?:of\s+100\s+taka\s+or\s+less\s+)?in\s+the\s+10\s+minutes\s+before\s+this\s+(?:one|event)$",
+    re.IGNORECASE,
+)
+
+_IDIOM_CP_SENDERS_RE = re.compile(
+    r"^(?P<cmp>.+?)\s+(?:different|distinct)\s+(?:sender\s+|paying\s+)?accounts\s+(?:have\s+)?sent\s+transfers\s+to\s+(?:this|the)\s+payee\s+in\s+the\s+(?P<win>15|30|60)\s+minutes\s+before\s+this\s+(?:one|event)(?P<inc>\s*\(including\s+this\s+(?:one|event)\)|\s*,?\s*including\s+(?:this|the\s+current)\s+(?:one|event))?$",
+    re.IGNORECASE,
+)
+
+_IDIOM_BENEFICIARY_ADD_RE = re.compile(
+    r"^(?:the|this)\s+customer\s+(?:last\s+)?added\s+(?:this|the)\s+payee\s+as\s+a\s+beneficiary\s+(?P<val>.+)$",
+    re.IGNORECASE,
+)
+
+_IDIOM_LAST_ACTIVE_RE = re.compile(
+    r"^(?:the|this)\s+customer\s+was\s+last\s+active\s+(?P<val>.+)$",
     re.IGNORECASE,
 )
 
@@ -817,6 +842,41 @@ def _parse_leaf(text: str, qs: _QuoteStore) -> dict[str, Any] | None:
 
     if _IDIOM_GEO_HOME_RE.match(s):
         return {"fact": "txn.geo_is_home", "op": "eq", "value": True}
+
+    if _IDIOM_GEO_NOT_HOME_RE.match(s):
+        return {"fact": "txn.geo_is_home", "op": "eq", "value": False}
+
+    if m := _IDIOM_SMALL_CARD_RE.match(s):
+        b = _parse_boundary_expr(m.group("cmp"))
+        if b:
+            return {"fact": "f.small_card_10m", "op": b[0], "value": b[1]}
+
+    if m := _IDIOM_CP_SENDERS_RE.match(s):
+        win = int(m.group("win"))
+        inc = bool(m.group("inc"))
+        if win == 15 and inc:
+            fname = "f.senders_15m"
+        elif win == 30 and inc:
+            fname = "f.cp_senders_30m"
+        elif win == 60 and inc:
+            fname = "f.senders_to_cp_60m"
+        elif win == 60 and not inc:
+            fname = "f.payers_60m"
+        else:
+            fname = None
+        b = _parse_boundary_expr(m.group("cmp"))
+        if fname and b:
+            return {"fact": fname, "op": b[0], "value": b[1]}
+
+    if m := _IDIOM_BENEFICIARY_ADD_RE.match(s):
+        b = _parse_boundary_expr(m.group("val"))
+        if b:
+            return {"fact": "counterparty.mins_since_beneficiary_add", "op": b[0], "value": b[1]}
+
+    if m := _IDIOM_LAST_ACTIVE_RE.match(s):
+        b = _parse_boundary_expr(m.group("val"))
+        if b:
+            return {"fact": "event.customer.last_active_days", "op": b[0], "value": b[1]}
 
     if m := _IDIOM_LOGIN_WORKED_RE.match(s):
         worked = m.group(1).lower() != "failed"
