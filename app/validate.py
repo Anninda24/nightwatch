@@ -30,6 +30,18 @@ AGE_BANDS = frozenset({"18-25", "26-35", "36-45", "46-59", "60+"})
 RAILS = frozenset({"NPSB", "BEFTN", "RTGS", "INTERNAL"})
 ENTRY_MODES = frozenset({"ONLINE", "POS"})
 VERDICTS = frozenset({"FRAUD", "LEGIT"})
+DECISIONS = frozenset({"APPROVE", "HOLD", "DECLINE"})
+REASONS = frozenset({
+    "ACCOUNT_TAKEOVER",
+    "MULE_ACTIVITY",
+    "SOCIAL_ENGINEERING_SCAM",
+    "CARD_TESTING",
+    "DORMANT_REACTIVATION",
+    "NONE",
+})
+MONEY_IN_TYPES = frozenset({"SALARY_CREDIT", "REMITTANCE_IN"})
+MONEY_OUT_TYPES = frozenset({"TRANSFER", "MFS_CASHOUT", "CARD_TXN", "BILL_PAY"})
+MONEY_TYPES = MONEY_IN_TYPES | MONEY_OUT_TYPES
 
 TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+06:00$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -135,8 +147,8 @@ def _validate_customer(event: dict[str, Any]) -> None:
 def _validate_ruleset(rules: dict[str, Any]) -> None:
     _require_str(rules, "version")
     default = _require_dict(rules, "default")
-    _require_str(default, "decision")
-    _require_str(default, "reason")
+    _require_enum(default, "decision", DECISIONS)
+    _require_enum(default, "reason", REASONS)
     rule_list = _require_field(rules, "rules")
     if not isinstance(rule_list, list):
         raise ValidationError(400, "INVALID_FIELD")
@@ -273,3 +285,22 @@ def parse_and_validate(raw_body: bytes) -> dict[str, Any]:
         _require_enum(data, "verdict", VERDICTS)
 
     return data
+
+
+def validate_session_and_accounts(event: dict[str, Any], account_ids: set[str] | None) -> None:
+    """Validate session existence and account membership for money events.
+
+    account_ids is None if no SESSION_START has been seen for this session_id.
+    Raises ValidationError(400, UNKNOWN_SESSION | UNKNOWN_ACCOUNT).
+    """
+    event_type = event["type"]
+    if event_type != "SESSION_START" and account_ids is None:
+        raise ValidationError(400, "UNKNOWN_SESSION")
+
+    if event_type in MONEY_TYPES:
+        assert account_ids is not None
+        if event["account_id"] not in account_ids:
+            raise ValidationError(400, "UNKNOWN_ACCOUNT")
+        if event_type == "TRANSFER" and event["rail"] == "INTERNAL":
+            if event["counterparty"]["account_id"] not in account_ids:
+                raise ValidationError(400, "UNKNOWN_ACCOUNT")
